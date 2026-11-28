@@ -1,0 +1,18 @@
+#!/bin/sh
+# Vanity endpoint served at https://juyoung.site/install.
+#
+#   curl -fsSL https://juyoung.site/install | sh                     # agent config only
+#   curl -fsSL https://juyoung.site/install | sh -s -- --profile dev # any install.sh options
+#
+# With no arguments it applies the agent layer (AGENTS.md, Claude/Codex config, skills)
+# without installing packages. It downloads the canonical bootstrap to a temporary file
+# before running it, so a truncated download never executes half a script.
+set -eu
+URL=${DOTFILES_BOOTSTRAP_URL:-https://raw.githubusercontent.com/juyoungml/dotfiles/main/bootstrap.sh}
+installer=$(mktemp "${TMPDIR:-/tmp}/dotfiles-bootstrap.XXXXXX")
+trap 'rm -f "$installer"' EXIT HUP INT TERM
+curl -fsSL "$URL" -o "$installer"
+if [ "$#" -eq 0 ]; then
+  set -- --profile agent --no-packages
+fi
+sh "$installer" "$@"

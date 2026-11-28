@@ -3,13 +3,13 @@
 set -eu
 REPO_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 
-sh -n "$REPO_DIR/install.sh" "$REPO_DIR/bootstrap.sh" "$REPO_DIR/bin/dots" \
+sh -n "$REPO_DIR/install.sh" "$REPO_DIR/bootstrap.sh" "$REPO_DIR/public/install" "$REPO_DIR/bin/dots" \
   "$REPO_DIR/scripts/install-packages.sh" "$REPO_DIR/scripts/check.sh"
 bash -n "$REPO_DIR/config/bashrc" "$REPO_DIR/shell/"*.sh
 command -v zsh >/dev/null 2>&1 && zsh -n "$REPO_DIR/config/zshrc" "$REPO_DIR/shell/"*.sh
 
 if command -v shellcheck >/dev/null 2>&1; then
-  shellcheck -x "$REPO_DIR/install.sh" "$REPO_DIR/bootstrap.sh" "$REPO_DIR/bin/dots" \
+  shellcheck -x "$REPO_DIR/install.sh" "$REPO_DIR/bootstrap.sh" "$REPO_DIR/public/install" "$REPO_DIR/bin/dots" \
     "$REPO_DIR/scripts/install-packages.sh" "$REPO_DIR/scripts/check.sh"
 fi
 
@@ -25,6 +25,23 @@ if command -v zsh >/dev/null 2>&1; then
     'type mkcd >/dev/null; alias gs >/dev/null; test "$DOTFILES_SHELL" = zsh' 2>/dev/null
 fi
 HOME="$test_home" "$test_home/.local/bin/dots" explain auth >/dev/null
+
+# Agent profile: shared instructions linked, tool settings merged/seeded, not linked.
+mkdir -p "$test_home/.claude"
+printf '{"theme":"dark","permissions":{"allow":["Bash(ls)"]}}\n' >"$test_home/.claude/settings.json"
+HOME="$test_home" "$REPO_DIR/install.sh" --profile agent --no-packages --yes >/dev/null
+HOME="$test_home" "$REPO_DIR/install.sh" --profile agent --no-packages --yes >/dev/null
+[ -L "$test_home/.agents/AGENTS.md" ] && [ -L "$test_home/.codex/AGENTS.md" ]
+[ -L "$test_home/.claude/CLAUDE.md" ]
+[ ! -L "$test_home/.claude/settings.json" ] && [ ! -L "$test_home/.codex/config.toml" ]
+if command -v jq >/dev/null 2>&1; then
+  jq -e '.theme == "dark" and has("$schema")' "$test_home/.claude/settings.json" >/dev/null
+  [ "$(find "$test_home/.claude" -name 'settings.json.dotfiles-backup-*' | wc -l)" -eq 1 ]
+fi
+for skill in "$REPO_DIR"/agents/skills/*/; do
+  name=$(basename "$skill")
+  [ -L "$test_home/.claude/skills/$name" ] && [ -L "$test_home/.agents/skills/$name" ]
+done
 HOME="$test_home" "$test_home/.local/bin/dots" quiz >/dev/null
 
 quiz_file="$REPO_DIR/docs/quiz.md"

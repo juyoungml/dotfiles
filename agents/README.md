@@ -6,8 +6,11 @@ tool's caches, sessions, auth state, or raw auto-memory.
 
 ## Boundary
 
-- `AGENTS.md`: stable, consciously public operating principles.
-- `skills/`: reusable procedures in the open `SKILL.md` format.
+- `AGENTS.md`: stable, consciously public operating principles shared by every agent.
+- `skills/`: reusable procedures in the open `SKILL.md` format, linked into both tools.
+- `claude/`: Claude Code-only layer (`CLAUDE.md` that imports `AGENTS.md`, mergeable
+  `settings.json`). See `claude/README.md`.
+- `codex/`: Codex-only layer (seed `config.toml`). See `codex/README.md`.
 - `memory/`: policy and templates only. Raw memories stay machine-local or in a
   separate private encrypted store.
 - Secrets: 1Password only. Agent instructions are context, not a security boundary.

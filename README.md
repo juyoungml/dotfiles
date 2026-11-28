@@ -19,7 +19,8 @@ dots doctor
 When the vanity endpoint is deployed:
 
 ```sh
-curl -fsSL https://juyoungml.site/bashrc | sh -s -- --profile dev
+curl -fsSL https://juyoung.site/install | sh                      # agent config only
+curl -fsSL https://juyoung.site/install | sh -s -- --profile dev  # full developer setup
 ```
 
 `install.sh` backs up conflicts instead of overwriting them. Re-running it is safe.
@@ -77,8 +78,8 @@ scripts/check.sh
 
 Before changing the repository visibility to public, scan the full Git history with
 Gitleaks or GitHub secret scanning—not only the current tree. If a credential ever
-appeared, revoke/rotate it before rewriting history. Then publish `public/bashrc` as
-the `/bashrc` route in the website repository or configure a server-side route to
+appeared, revoke/rotate it before rewriting history. Then publish `public/install` as
+the `/install` route in the website repository (juyoungml.github.io, `public/install`) or configure a server-side route to
 serve it.
 
 See [the design notes](docs/design.md) and [the research report](docs/report.html).

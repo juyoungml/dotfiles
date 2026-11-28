@@ -67,11 +67,60 @@ link_file() {
   run ln -s "$source" "$target"
 }
 
+# Copy a seed file once; never touch an existing one.
+seed_file() {
+  source=$1
+  target=$2
+  if [ -e "$target" ] || [ -L "$target" ]; then
+    say "Keeping existing: $target"
+    return
+  fi
+  run mkdir -p "$(dirname "$target")"
+  say "Seeding $target from $source"
+  run cp "$source" "$target"
+}
+
+# Deep-merge repo JSON into a tool-owned JSON file (repo keys win, arrays replace).
+merge_json() {
+  source=$1
+  target=$2
+  if [ ! -e "$target" ]; then
+    seed_file "$source" "$target"
+    return
+  fi
+  if ! command -v jq >/dev/null 2>&1; then
+    say "jq not found; skipping merge into $target"
+    return
+  fi
+  merged=$(mktemp "${TMPDIR:-/tmp}/dotfiles-merge.XXXXXX")
+  if ! jq -s '.[0] * .[1]' "$target" "$source" >"$merged"; then
+    rm -f "$merged"
+    say "Could not parse $target or $source as JSON; leaving it unchanged"
+    return
+  fi
+  if jq -e --slurpfile want "$merged" '. == $want[0]' "$target" >/dev/null; then
+    rm -f "$merged"
+    say "Already merged: $target"
+    return
+  fi
+  backup="${target}.dotfiles-backup-$(date +%Y%m%d-%H%M%S)"
+  say "Merging $source into $target (backup: $backup)"
+  run cp "$target" "$backup"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    rm -f "$merged"
+    say "+ write merged JSON to $target"
+  else
+    cat "$merged" >"$target"
+    rm -f "$merged"
+  fi
+}
+
 say "Profile: $PROFILE"
 say "Repository: $REPO_DIR"
 if [ "$ASSUME_YES" -ne 1 ] && [ "$DRY_RUN" -ne 1 ]; then
   printf 'Continue? [y/N] '
-  read -r answer
+  # Read from the terminal so `curl ... | sh` prompts instead of reading the pipe.
+  { read -r answer </dev/tty; } 2>/dev/null || answer=
   case "$answer" in y|Y|yes|YES) ;; *) say "Cancelled"; exit 0 ;; esac
 fi
 
@@ -99,8 +148,15 @@ if [ ! -e "$HOME/.config/dotfiles/local.sh" ]; then
 fi
 
 if [ "$PROFILE" = agent ]; then
+  # Shared instructions: one source, read by Codex directly and by Claude via import.
+  link_file "$REPO_DIR/agents/AGENTS.md" "$HOME/.agents/AGENTS.md"
   link_file "$REPO_DIR/agents/AGENTS.md" "$HOME/.codex/AGENTS.md"
-  link_file "$REPO_DIR/agents/AGENTS.md" "$HOME/.claude/CLAUDE.md"
+  link_file "$REPO_DIR/agents/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
+
+  # Tool settings hold machine-local state, so they are merged or seeded, never linked.
+  merge_json "$REPO_DIR/agents/claude/settings.json" "$HOME/.claude/settings.json"
+  seed_file "$REPO_DIR/agents/codex/config.toml" "$HOME/.codex/config.toml"
+
   for skill in "$REPO_DIR"/agents/skills/*; do
     [ -f "$skill/SKILL.md" ] || continue
     name=$(basename "$skill")

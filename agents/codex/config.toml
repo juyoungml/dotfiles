@@ -1,0 +1,8 @@
+# Portable Codex defaults.
+#
+# The installer copies this file to ~/.codex/config.toml only when that file does
+# not exist yet. Codex writes machine-local state into config.toml (per-project
+# trust levels, MCP auth), so it is never symlinked or overwritten.
+#
+# Add only keys that should be identical on every machine. Never put API keys or
+# tokens here; use `dots secrets` / 1Password references instead.
