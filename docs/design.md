@@ -51,14 +51,14 @@ project-specific.
 ## Public bootstrap
 
 `bootstrap.sh` is the canonical entrypoint and is also recognized by GitHub
-Codespaces. `public/bashrc` is a small vanity endpoint intended for
-`https://juyoungml.site/bashrc`; it downloads the canonical bootstrap to a temporary
+Codespaces. `public/install` is a small vanity endpoint served at
+`https://juyoung.site/install`; with no arguments it applies the agent profile without packages. It downloads the canonical bootstrap to a temporary
 file before execution.
 
 The readable path is preferred:
 
 ```sh
-curl -fsSLo /tmp/dotfiles https://juyoungml.site/bashrc
+curl -fsSLo /tmp/dotfiles https://juyoung.site/install
 less /tmp/dotfiles
 sh /tmp/dotfiles --profile dev
 ```
@@ -66,7 +66,7 @@ sh /tmp/dotfiles --profile dev
 The short path is convenient but executes mutable remote code:
 
 ```sh
-curl -fsSL https://juyoungml.site/bashrc | sh -s -- --profile dev
+curl -fsSL https://juyoung.site/install | sh -s -- --profile dev
 ```
 
 For stronger integrity, publish immutable tagged release assets plus SHA-256
